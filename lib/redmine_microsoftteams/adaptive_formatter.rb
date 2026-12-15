@@ -5,6 +5,47 @@ module RedmineMicrosoftteams
   class AdaptiveFormatter
     BLOCK_TAGS = %w[p h1 h2 h3 h4 h5 h6 pre ul ol table blockquote div hr].freeze
 
+    # Teams renders TextRun selectAction links in a fixed dark blue that is unreadable in dark mode,
+    # while Markdown links in a TextBlock follow the theme, so blocks with links become Markdown.
+    def self.text_block(runs, options = {})
+      return {:type => 'RichTextBlock', :inlines => runs}.merge(options) unless runs.any? { |run| run[:selectAction] }
+
+      text = runs.chunk_while { |a, b| link_url(a) == link_url(b) }.map do |group|
+        label = group.map { |run| markdown_run(run) }.join
+        url = link_url(group.first)
+        next label unless url
+
+        label = escape_markdown(url) if label.strip.empty?
+        "[#{label}](#{url.gsub(/[\s()<>]/) { |char| format('%%%02X', char.ord) }})"
+      end.join
+      text = text.gsub(/^([ \t]*)(\d+)\.(?=[ \t]|$)/) { "#{$1}#{$2}\\." }
+                 .gsub(/^([ \t]*)([-+])(?=[ \t]|$)/) { "#{$1}\\#{$2}" }
+      block = {:type => 'TextBlock', :text => text, :wrap => true}
+      sizes = runs.map { |run| run[:size] }.uniq
+      block[:size] = sizes.first if sizes.length == 1 && sizes.first
+      block[:isSubtle] = true if runs.all? { |run| run[:isSubtle] }
+      block.merge(options)
+    end
+
+    def self.link_url(run)
+      action = run[:selectAction]
+      action && action[:url]
+    end
+
+    def self.escape_markdown(text)
+      text.to_s.gsub(/[\\*_\[\]]/) { |char| "\\#{char}" }
+    end
+
+    def self.markdown_run(run)
+      text = escape_markdown(run[:text])
+      bold = run[:weight] == 'Bolder'
+      open = bold && run[:italic] ? '**_' : (bold ? '**' : (run[:italic] ? '*' : ''))
+      return text if open.empty?
+
+      lead, core, trail = text.match(/\A(\s*)(.*?)(\s*)\z/m).captures
+      core.empty? ? text : "#{lead}#{open}#{core}#{open.reverse}#{trail}"
+    end
+
     def initialize(object, base_url)
       @object = object
       @base_url = base_url
@@ -112,7 +153,7 @@ module RedmineMicrosoftteams
     end
 
     def rich_text(runs, options = {})
-      {:type => 'RichTextBlock', :inlines => runs, :spacing => 'Medium'}.merge(options)
+      self.class.text_block(runs, {:spacing => 'Medium'}.merge(options))
     end
 
     def quote_markdown(node)

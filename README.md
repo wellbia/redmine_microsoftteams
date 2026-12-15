@@ -46,8 +46,10 @@ Workflow and Teams client; other cards
 use 1.2. A table card includes its issue summary and URL as fallback text for clients
 that cannot display it. Task lists preserve their checked state as read-only text.
 Code blocks use a shaded monospace area with preserved indentation. Inline code
-uses monospace text runs without boxes, with surrounding emphasis and links
-preserved. Text uses native rich text styles. Relative links point back to Redmine.
+uses monospace text runs without boxes, with surrounding emphasis preserved.
+Text uses native rich text styles, except that blocks containing links use Teams
+Markdown text so links follow the Teams theme color; there, bold and italic are kept
+while inline code and strikethrough become plain text. Relative links point back to Redmine.
 Images are represented by links because Redmine attachments may require login.
 Redmine macros and automatic references such as `#123` and `[[WikiPage]]` remain
 as written. They do not expand other issues or Wiki content into notifications;
