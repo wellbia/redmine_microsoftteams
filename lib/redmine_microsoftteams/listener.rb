@@ -195,18 +195,18 @@ class Listener < Redmine::Hook::Listener
       if object.is_a?(Issue)
         author = journal ? journal.user : object.author
         activity = journal ? l(:issue_updated) : l(:issue_created)
-        adaptive_card[:body] << {:type => 'RichTextBlock', :inlines => [
+        adaptive_card[:body] << AdaptiveFormatter.text_block([
           {:type => 'TextRun', :text => "#{author} #{activity} "},
-          {:type => 'TextRun', :text => subject_change ? "#{object.tracker} ##{object.id}" : object.to_s, :weight => 'Bolder',
+          {:type => 'TextRun', :text => subject_change ? "#{object.tracker} ##{object.id}" : object.to_s,
            :selectAction => {:type => 'Action.OpenUrl', :url => object_url(object)}}
-        ]}
+        ])
       elsif text && object.is_a?(WikiPage)
-        adaptive_card[:body] << {:type => 'RichTextBlock', :inlines => [
+        adaptive_card[:body] << AdaptiveFormatter.text_block([
           {:type => 'TextRun', :text => object.title,
            :selectAction => {:type => 'Action.OpenUrl', :url => object_url(object)}},
           {:type => 'TextRun', :text => " #{l(:wiki_updated_by)} "},
           {:type => 'TextRun', :text => object.content.author.to_s, :italic => true}
-        ]}
+        ])
       elsif text
         adaptive_card[:body] << { "type": "TextBlock", "text": CGI.unescapeHTML(text), "wrap": true }
       end
@@ -268,12 +268,12 @@ class Listener < Redmine::Hook::Listener
           inlines << {:type => 'TextRun', :text => "  #{l(:teams_view_changes)}",
                       :selectAction => {:type => 'Action.OpenUrl', :url => URI.join(base_url, path).to_s}}
         end
-        adaptive_card[:body] << {:type => 'RichTextBlock', :inlines => inlines}
+        adaptive_card[:body] << AdaptiveFormatter.text_block(inlines)
         sources << {:text => changed_description.value.presence || '—', :formatting => Setting.text_formatting}
       end
       if sections.is_a?(Hash)
         inlines = sections[:inlines].reject { |run| run[:text].to_s.empty? }
-        description << {:type => 'RichTextBlock', :inlines => inlines} if inlines.any?
+        description << AdaptiveFormatter.text_block(inlines) if inlines.any?
       elsif sections.present?
         sources << {:text => sections,
                     :formatting => Setting.text_formatting,
@@ -305,10 +305,10 @@ class Listener < Redmine::Hook::Listener
       end
       header = adaptive_card[:body].dup
       adaptive_card[:body].concat(description)
-      truncation_notice = {:type => 'RichTextBlock', :inlines => [
+      truncation_notice = AdaptiveFormatter.text_block([
         {:type => 'TextRun', :text => l(:teams_body_truncated), :isSubtle => true,
          :selectAction => {:type => 'Action.OpenUrl', :url => base_url}}
-      ]}
+      ])
       adaptive_card[:body] << truncation_notice if truncated
       adaptive_card[:msteams] = { "width": "Full" }
 
